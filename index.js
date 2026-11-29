@@ -12,6 +12,7 @@ app.use(express.json());
 app.use(express.static("public"));
 
 let launches = [];
+let pumpPortalConnected = false;
 
 function escapeHTML(value) {
   return String(value || "N/A").replace(/[&<>"']/g, char => ({
@@ -23,12 +24,40 @@ function escapeHTML(value) {
   })[char]);
 }
 
-async function sendTelegram(token) {
+async function sendTelegramMessage(message) {
   if (!BOT_TOKEN || !CHAT_ID) {
     console.log("Telegram credentials missing");
     return;
   }
 
+  try {
+    const response = await fetch(
+      `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: CHAT_ID,
+          text: message,
+          parse_mode: "HTML",
+          disable_web_page_preview: true
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!result.ok) {
+      console.error("Telegram error:", result.description);
+    } else {
+      console.log("Telegram alert sent successfully");
+    }
+  } catch (error) {
+    console.error("Telegram sending failed:", error.message);
+  }
+}
+
+async function sendTelegram(token) {
   const marketCap = Number(token.marketCapSol);
 
   const marketCapText =
@@ -63,44 +92,42 @@ async function sendTelegram(token) {
     "\">View on Pump.fun</a>\n\n" +
     "⚠️ <i>Market cap is not a guarantee of value or safety.</i>";
 
-  try {
-    const response = await fetch(
-      `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: CHAT_ID,
-          text: message,
-          parse_mode: "HTML",
-          disable_web_page_preview: true
-        })
-      }
-    );
-
-    const result = await response.json();
-
-    if (!result.ok) {
-      console.error("Telegram error:", result.description);
-    } else {
-      console.log("Telegram alert sent successfully");
-    }
-  } catch (error) {
-    console.error("Telegram sending failed:", error.message);
-  }
+  await sendTelegramMessage(message);
 }
-let pumpPortalConnected = false;
+
 function connectPumpPortal() {
   console.log("Connecting to PumpPortal...");
 
   const ws = new WebSocket("wss://pumpportal.fun/api/data");
 
+  let isAlive = true;
+  let heartbeatTimer;
+
   ws.on("open", () => {
     console.log("Connected to PumpPortal");
+    pumpPortalConnected = true;
+    isAlive = true;
 
     ws.send(JSON.stringify({
       method: "subscribeNewToken"
     }));
+
+    heartbeatTimer = setInterval(() => {
+      if (ws.readyState !== WebSocket.OPEN) return;
+
+      if (!isAlive) {
+        console.log("PumpPortal heartbeat missed. Reconnecting...");
+        ws.terminate();
+        return;
+      }
+
+      isAlive = false;
+      ws.ping();
+    }, 30000);
+  });
+
+  ws.on("pong", () => {
+    isAlive = true;
   });
 
   ws.on("message", async (data) => {
@@ -127,11 +154,32 @@ function connectPumpPortal() {
   });
 
   ws.on("close", () => {
+    pumpPortalConnected = false;
+
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+    }
+
     console.log("PumpPortal disconnected. Reconnecting in 5 seconds...");
 
     setTimeout(connectPumpPortal, 5000);
   });
 }
+
+// Send a status notification every 30 minutes.
+setInterval(() => {
+  const connected = pumpPortalConnected;
+
+  const message =
+    "💓 <b>PUMP.FUN MONITOR STATUS</b>\n\n" +
+    (connected
+      ? "🟢 PumpPortal connection: Connected\n"
+      : "🔴 PumpPortal connection: Disconnected\n") +
+    "📡 Monitor is running.\n\n" +
+    "This is a connection status check, not a guarantee that every launch was received.";
+
+  sendTelegramMessage(message);
+}, 30 * 60 * 1000);
 
 connectPumpPortal();
 
