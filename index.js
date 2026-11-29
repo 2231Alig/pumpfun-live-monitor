@@ -35,7 +35,14 @@ async function sendTelegram(token) {
     Number.isFinite(marketCap) && marketCap > 0
       ? marketCap.toFixed(2) + " SOL"
       : "Not available";
-
+const marketCapCategory =
+  !Number.isFinite(marketCap) || marketCap <= 0
+    ? "Unknown"
+    : marketCap < 5
+    ? "🌱 Early Launch"
+    : marketCap <= 20
+    ? "📈 Growing"
+    : "🔥 Higher Market Cap";
   const creator =
     token.traderPublicKey || token.creator || "Not available";
 
