@@ -35,14 +35,16 @@ async function sendTelegram(token) {
     Number.isFinite(marketCap) && marketCap > 0
       ? marketCap.toFixed(2) + " SOL"
       : "Not available";
-const marketCapCategory =
-  !Number.isFinite(marketCap) || marketCap <= 0
-    ? "Unknown"
-    : marketCap < 5
-    ? "🌱 Early Launch"
-    : marketCap <= 20
-    ? "📈 Growing"
-    : "🔥 Higher Market Cap";
+
+  const marketCapCategory =
+    !Number.isFinite(marketCap) || marketCap <= 0
+      ? "Unknown"
+      : marketCap < 5
+      ? "🌱 Early Launch"
+      : marketCap <= 20
+      ? "📈 Growing"
+      : "🔥 Higher Market Cap";
+
   const creator =
     token.traderPublicKey || token.creator || "Not available";
 
@@ -50,8 +52,9 @@ const marketCapCategory =
     "🚀 <b>NEW PUMP.FUN LAUNCH!</b>\n\n" +
     "🪙 <b>Name:</b> " + escapeHTML(token.name) + "\n" +
     "🔤 <b>Symbol:</b> " + escapeHTML(token.symbol) + "\n\n" +
-"💰 <b>Market Cap:</b> " + marketCapText + "\n" +
-"📊 <b>Category:</b> " + marketCapCategory + "\n\n" +    "👛 <b>Creator Wallet:</b>\n<code>" +
+    "💰 <b>Market Cap:</b> " + marketCapText + "\n" +
+    "📊 <b>Category:</b> " + marketCapCategory + "\n\n" +
+    "👛 <b>Creator Wallet:</b>\n<code>" +
     escapeHTML(creator) + "</code>\n\n" +
     "📍 <b>Mint:</b>\n<code>" +
     escapeHTML(token.mint) + "</code>\n\n" +
@@ -65,9 +68,7 @@ const marketCapCategory =
       `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: CHAT_ID,
           text: message,
@@ -84,47 +85,55 @@ const marketCapCategory =
     } else {
       console.log("Telegram alert sent successfully");
     }
-
   } catch (error) {
     console.error("Telegram sending failed:", error.message);
   }
 }
 
-const ws = new WebSocket(
-  "wss://pumpportal.fun/api/data"
-);
+function connectPumpPortal() {
+  console.log("Connecting to PumpPortal...");
 
-ws.on("open", () => {
-  console.log("Connected to PumpPortal");
+  const ws = new WebSocket("wss://pumpportal.fun/api/data");
 
-  ws.send(JSON.stringify({
-    method: "subscribeNewToken"
-  }));
-});
+  ws.on("open", () => {
+    console.log("Connected to PumpPortal");
 
-ws.on("message", async (data) => {
-  try {
-    const token = JSON.parse(data.toString());
+    ws.send(JSON.stringify({
+      method: "subscribeNewToken"
+    }));
+  });
 
-    launches.unshift({
-      ...token,
-      detectedAt: new Date().toISOString()
-    });
+  ws.on("message", async (data) => {
+    try {
+      const token = JSON.parse(data.toString());
 
-    launches = launches.slice(0, 100);
+      launches.unshift({
+        ...token,
+        detectedAt: new Date().toISOString()
+      });
 
-    console.log("New token:", token.name, token.symbol);
+      launches = launches.slice(0, 100);
 
-    await sendTelegram(token);
+      console.log("New token:", token.name, token.symbol);
 
-  } catch (error) {
-    console.error("Token processing error:", error.message);
-  }
-});
+      await sendTelegram(token);
+    } catch (error) {
+      console.error("Token processing error:", error.message);
+    }
+  });
 
-ws.on("error", (error) => {
-  console.error("WebSocket error:", error.message);
-});
+  ws.on("error", (error) => {
+    console.error("WebSocket error:", error.message);
+  });
+
+  ws.on("close", () => {
+    console.log("PumpPortal disconnected. Reconnecting in 5 seconds...");
+
+    setTimeout(connectPumpPortal, 5000);
+  });
+}
+
+connectPumpPortal();
 
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/public/index.html");
