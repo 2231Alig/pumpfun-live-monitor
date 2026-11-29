@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pump.fun Live Launch Monitor</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #10131c;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: auto;
+    }
+
+    h1 {
+      color: #35e6a0;
+      text-align: center;
+    }
+
+    .status {
+      text-align: center;
+      color: #35e6a0;
+      margin-bottom: 25px;
+    }
+
+    .stats {
+      background: #1d2432;
+      padding: 20px;
+      border-radius: 12px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .stats strong {
+      font-size: 30px;
+      display: block;
+      color: #35e6a0;
+    }
+
+    .token {
+      background: #1d2432;
+      padding: 15px;
+      margin-bottom: 12px;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    .token a {
+      color: #35e6a0;
+    }
+
+    .empty {
+      text-align: center;
+      color: #aaa;
+      padding: 30px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 Pump.fun Live Monitor</h1>
+
+    <div class="status" id="status">
+      Connecting to monitor...
+    </div>
+
+    <div class="stats">
+      <strong id="count">0</strong>
+      New tokens detected
+    </div>
+
+    <h2>Latest Launches</h2>
+
+    <div id="tokens">
+      <div class="empty">Waiting for new launches...</div>
+    </div>
+  </div>
+
+  <script>
+    async function loadTokens() {
+      try {
+        const response = await fetch("/launches");
+        const tokens = await response.json();
+
+        document.getElementById("status").textContent =
+          "🟢 Monitor is online";
+
+        document.getElementById("count").textContent =
+          tokens.length;
+
+        const container = document.getElementById("tokens");
+
+        if (!tokens.length) {
+          container.innerHTML =
+            '<div class="empty">Waiting for new launches...</div>';
+          return;
+        }
+
+        container.innerHTML = tokens.map(token => `
+          <div class="token">
+            <h3>${escapeHTML(token.name || "Unknown Token")}</h3>
+            <p>Symbol: ${escapeHTML(token.symbol || "N/A")}</p>
+            <p>Mint: ${escapeHTML(token.mint || "N/A")}</p>
+            <p>Creator: ${escapeHTML(token.traderPublicKey || "N/A")}</p>
+            <p>Detected: ${escapeHTML(token.detectedAt || "N/A")}</p>
+            ${token.mint ? `<a href="https://pump.fun/coin/${encodeURIComponent(token.mint)}" target="_blank" rel="noopener">View on Pump.fun</a>` : ""}
+          </div>
+        `).join("");
+
+      } catch (error) {
+        document.getElementById("status").textContent =
+          "🔴 Unable to load launches";
+      }
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      })[char]);
+    }
+
+    loadTokens();
+    setInterval(loadTokens, 3000);
+  </script>
+</body>
+</html>
