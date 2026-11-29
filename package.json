@@ -1,0 +1,14 @@
+
+{
+  "name": "pumpfun-live-monitor",
+  "version": "1.0.0",
+  "description": "Real-time Pump.fun launch monitor",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.0"
+  }
+}
