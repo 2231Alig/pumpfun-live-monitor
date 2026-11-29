@@ -89,7 +89,7 @@ async function sendTelegram(token) {
     console.error("Telegram sending failed:", error.message);
   }
 }
-
+let pumpPortalConnected = false;
 function connectPumpPortal() {
   console.log("Connecting to PumpPortal...");
 
