@@ -29,14 +29,29 @@ async function sendTelegram(token) {
     return;
   }
 
+  const marketCap = Number(token.marketCapSol);
+
+  const marketCapText =
+    Number.isFinite(marketCap) && marketCap > 0
+      ? marketCap.toFixed(2) + " SOL"
+      : "Not available";
+
+  const creator =
+    token.traderPublicKey || token.creator || "Not available";
+
   const message =
     "🚀 <b>NEW PUMP.FUN LAUNCH!</b>\n\n" +
     "🪙 <b>Name:</b> " + escapeHTML(token.name) + "\n" +
-    "🔤 <b>Symbol:</b> " + escapeHTML(token.symbol) + "\n" +
-    "📍 <b>Mint:</b> <code>" + escapeHTML(token.mint) + "</code>\n\n" +
+    "🔤 <b>Symbol:</b> " + escapeHTML(token.symbol) + "\n\n" +
+    "💰 <b>Market Cap:</b> " + marketCapText + "\n\n" +
+    "👛 <b>Creator Wallet:</b>\n<code>" +
+    escapeHTML(creator) + "</code>\n\n" +
+    "📍 <b>Mint:</b>\n<code>" +
+    escapeHTML(token.mint) + "</code>\n\n" +
     "🔗 <a href=\"https://pump.fun/coin/" +
     encodeURIComponent(token.mint || "") +
-    "\">View on Pump.fun</a>";
+    "\">View on Pump.fun</a>\n\n" +
+    "⚠️ <i>Market cap is not a guarantee of value or safety.</i>";
 
   try {
     const response = await fetch(
@@ -62,6 +77,7 @@ async function sendTelegram(token) {
     } else {
       console.log("Telegram alert sent successfully");
     }
+
   } catch (error) {
     console.error("Telegram sending failed:", error.message);
   }
