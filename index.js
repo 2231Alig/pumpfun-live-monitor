@@ -50,8 +50,8 @@ const marketCapCategory =
     "🚀 <b>NEW PUMP.FUN LAUNCH!</b>\n\n" +
     "🪙 <b>Name:</b> " + escapeHTML(token.name) + "\n" +
     "🔤 <b>Symbol:</b> " + escapeHTML(token.symbol) + "\n\n" +
-    "💰 <b>Market Cap:</b> " + marketCapText + "\n\n" +
-    "👛 <b>Creator Wallet:</b>\n<code>" +
+"💰 <b>Market Cap:</b> " + marketCapText + "\n" +
+"📊 <b>Category:</b> " + marketCapCategory + "\n\n" +    "👛 <b>Creator Wallet:</b>\n<code>" +
     escapeHTML(creator) + "</code>\n\n" +
     "📍 <b>Mint:</b>\n<code>" +
     escapeHTML(token.mint) + "</code>\n\n" +
